@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактор теста | Лицей 37</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 10px; max-width: 1000px; margin: 0 auto; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: flex; gap: 20px; }
+        .left-panel { flex: 2; border-right: 1px solid #eee; padding-right: 20px; }
+        .right-panel { flex: 1; }
+        pre { white-space: pre-wrap; font-family: monospace; font-size: 15px; background: #f9f9f9; padding: 15px; border-radius: 5px; border: 1px solid #ddd; }
+        textarea { width: 100%; height: 120px; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; resize: vertical; }
+        button { background: #8e44ad; color: white; border: none; padding: 10px; border-radius: 5px; width: 100%; cursor: pointer; margin-top: 10px; font-weight: bold; }
+        button:hover { background: #732d91; }
+        .nav-links { margin-bottom: 20px; }
+        .nav-links a { color: #3498db; text-decoration: none; margin-right: 15px; font-weight: bold; }
+        .alert { padding: 10px; border-radius: 5px; margin-bottom: 15px; }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="left-panel">
+            <div class="nav-links">
+                <a href="/teacher">← Назад в кабинет</a>
+            </div>
+            <h2>{{ test.title }} (ID: {{ test.id }})</h2>
+            <p><b>Правильные ответы:</b> <span style="color: #c0392b; font-size: 18px;">{{ test.correct_answers }}</span></p>
+
+            <h3>Текущий текст теста:</h3>
+            <pre>{{ test.content }}</pre>
+        </div>
+
+        <div class="right-panel">
+            <h3>ИИ-Редактор</h3>
+            <p style="font-size: 13px; color: #7f8c8d;">Напишите, что нужно изменить. Например: <i>"Сделай реальные английские предложения вместо Variant A"</i>.</p>
+
+            {% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
+            {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+            <!-- САМАЯ ВАЖНАЯ ЧАСТЬ: action и method -->
+            <form action="/teacher/test/{{ test.id }}/edit" method="POST">
+                <textarea name="prompt" required placeholder="Что изменить в тесте?"></textarea>
+                <button type="submit">Обновить через ИИ</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

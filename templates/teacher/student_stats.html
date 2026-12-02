@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Ученик {{ student.login }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #ecf0f1; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 8px; }
+        .ai-box { background: #e8f4f8; border-left: 4px solid #2980b9; padding: 15px; margin: 20px 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #ecf0f1; text-align: left; }
+        th { background: #34495e; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/teacher" style="color: #2980b9; text-decoration: none;">← Назад в кабинет</a>
+        <h2>Ученик: {{ student.login }} (Класс: {{ student.class_name }})</h2>
+
+        <div class="ai-box">
+            <b>Совет от ИИ:</b><br><br>
+            {{ ai_advice }}
+        </div>
+
+        <h3>История всех оценок</h3>
+        <table>
+            <thead><tr><th>Тест</th><th>Предмет</th><th>Оценка</th></tr></thead>
+            <tbody>
+                {% for res, title, subject in results %}
+                <tr>
+                    <td>{{ title }}</td>
+                    <td>{{ subject }}</td>
+                    <td><b>{{ res.grade }}</b></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3">Ученик пока не проходил тесты.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

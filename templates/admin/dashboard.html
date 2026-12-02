@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Панель Администратора | Лицей 37</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --primary: #4f46e5; --bg: #f9fafb; --surface: #ffffff; --text: #111827; --muted: #6b7280; --border: #e5e7eb; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        .header { background: var(--surface); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .header h1 { font-size: 20px; font-weight: 600; color: var(--primary); }
+        .header a { color: #ef4444; text-decoration: none; font-weight: 500; font-size: 14px; }
+
+        .layout { display: flex; flex: 1; overflow: hidden; }
+
+        /* Левая часть: Данные и графики */
+        .main-content { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+
+        .top-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: var(--surface); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+        .card h3 { font-size: 14px; color: var(--muted); margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .chart-container { position: relative; height: 200px; width: 100%; }
+
+        /* Таблицы */
+        .tabs { display: flex; gap: 10px; border-bottom: 1px solid var(--border); margin-bottom: 15px; }
+        .tab-btn { padding: 10px 20px; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-weight: 500; color: var(--muted); transition: 0.3s; }
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-weight: 500; background: #f9fafb; }
+        tr:hover { background: #f9fafb; }
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+
+        /* Правая часть: Чат */
+        .chat-sidebar { width: 380px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+        .chat-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .chat-header h2 { font-size: 16px; font-weight: 600; }
+        .clear-btn { font-size: 12px; color: #ef4444; text-decoration: none; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: #f9fafb; }
+        .msg { padding: 12px 16px; border-radius: 12px; font-size: 14px; max-width: 90%; line-height: 1.5; }
+        .msg-user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .msg-ai { background: white; border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 2px; }
+
+        .chat-input { padding: 15px; border-top: 1px solid var(--border); display: flex; gap: 10px; }
+        .chat-input textarea { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; resize: none; height: 45px; font-family: inherit; }
+        .chat-input button { background: var(--primary); color: white; border: none; padding: 0 20px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Административная панель</h1>
+        <a href="/logout">Выйти</a>
+    </div>
+
+    <div class="layout">
+        <div class="main-content">
+            <!-- Графики -->
+            <div class="top-stats">
+                <div class="card">
+                    <h3>Средний балл по классам</h3>
+                    <div class="chart-container"><canvas id="classChart"></canvas></div>
+                </div>
+                <div class="card">
+                    <h3>Статус заявок</h3>
+                    <div class="chart-container"><canvas id="ticketChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Таблицы -->
+            <div class="card" style="flex: 1;">
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="showTab('teachers', this)">Учителя</button>
+                    <button class="tab-btn" onclick="showTab('students', this)">Ученики</button>
+                    <button class="tab-btn" onclick="showTab('tickets', this)">Заявки</button>
+                </div>
+
+                <div id="tab-teachers" class="tab-content active">
+                    <table>
+                        <tr><th>Логин</th><th>ФИО</th><th>Предмет</th></tr>
+                        {% for t in teachers %}
+                        <tr><td><b>{{ t.login }}</b></td><td>{{ t.name }}</td><td>{{ t.subject }}</td></tr>
+                        {% endfor %}
+                    </table>
+                </div>
+
+                <div id="tab-students" class="tab-content">
+                    <table>
+                        <tr><th>Логин</th><th>Класс</th><th>Подгруппа</th></tr>
+                        {% for s in students %}
+                        <tr><td><b>{{ s.login }}</b></td><td>{{ s.class_name }}</td><td>{{ s.subgroup }}</td></tr>
+                        {% endfor %}
+                    </table>
+                </div>
+
+                <div id="tab-tickets" class="tab-content">
+                    <table>
+                        <tr><th>ID</th><th>Проблема</th><th>Статус</th><th></th></tr>
+                        {% for ticket in tickets %}
+                        <tr>
+                            <td>#{{ ticket.id }}</td>
+                            <td>{{ ticket.description[:50] }}...</td>
+                            <td><span class="badge" style="background:{% if ticket.status == 'Новая' %}#fee2e2; color:#991b1b{% elif ticket.status == 'В работе' %}#fef3c7; color:#92400e{% else %}#d1fae5; color:#065f46{% endif %};">{{ ticket.status }}</span></td>
+                            <td><a href="/admin/ticket/{{ ticket.id }}" style="color:var(--primary);">Открыть</a></td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Чат -->
+        <div class="chat-sidebar">
+            <div class="chat-header">
+                <h2>AI-Ассистент</h2>
+                <a href="/admin/clear_chat" class="clear-btn">Очистить</a>
+            </div>
+            <div class="chat-messages">
+                {% if not chat_history %}
+                    <div class="msg msg-ai">Здравствуйте! Я могу создавать учителей, удалять назначения и анализировать заявки. Чем помочь?</div>
+                {% endif %}
+                {% for msg in chat_history %}
+                    <div class="msg msg-{{ 'user' if msg.role == 'user' else 'ai' }}">{{ msg.content }}</div>
+                {% endfor %}
+            </div>
+            <form method="POST" action="/admin/chat" class="chat-input">
+                <textarea name="user_message" required placeholder="Напишите запрос..."></textarea>
+                <button type="submit">➤</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function showTab(name, btn) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + name).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        // График успеваемости
+        const ctxClass = document.getElementById('classChart').getContext('2d');
+        new Chart(ctxClass, {
+            type: 'bar',
+            data: {
+                labels: {{ class_labels|safe }},
+                datasets: [{
+                    label: 'Средний балл',
+                    data: {{ class_scores|safe }},
+                    backgroundColor: '#4f46e5',
+                    borderRadius: 6
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 1, max: 5 } } }
+        });
+
+        // График заявок
+        const ctxTicket = document.getElementById('ticketChart').getContext('2d');
+        new Chart(ctxTicket, {
+            type: 'doughnut',
+            data: {
+                labels: {{ ticket_labels|safe }},
+                datasets: [{
+                    data: {{ ticket_counts|safe }},
+                    backgroundColor: ['#ef4444', '#f59e0b', '#10b981']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    </script>
+</body>
+</html>

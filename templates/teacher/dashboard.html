@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Кабинет учителя | Лицей 37</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f3f4f6; --surface: #ffffff; --border: #e5e7eb; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); padding: 20px; }
+        .container { max-width: 1100px; margin: auto; }
+
+        .header { background: var(--surface); padding: 20px 30px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .header h1 { font-size: 22px; color: var(--primary); }
+        .header a { color: #ef4444; text-decoration: none; font-weight: 500; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: var(--surface); border-radius: 12px; padding: 25px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+        .card h2 { font-size: 18px; margin-bottom: 20px; color: #1f2937; }
+
+        .class-card { display: flex; justify-content: space-between; align-items: center; padding: 15px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; transition: 0.2s; }
+        .class-card:hover { border-color: var(--primary); background: #eff6ff; }
+        .class-card a { color: var(--primary); text-decoration: none; font-weight: 600; }
+
+        .test-item { padding: 15px; border-bottom: 1px solid var(--border); }
+        .test-item:last-child { border-bottom: none; }
+        .test-item a { color: var(--primary); text-decoration: none; font-size: 14px; display: inline-block; margin-top: 5px; }
+
+        input, textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 15px; font-family: inherit; }
+        button { background: var(--primary); color: white; padding: 12px; border: none; border-radius: 8px; width: 100%; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        button:hover { background: #1d4ed8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Кабинет: {{ teacher.name }}</h1>
+            <a href="/logout">Выйти</a>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2>Мои классы</h2>
+                {% for assign in assignments %}
+                <div class="class-card">
+                    <div>
+                        <b style="font-size: 16px;">{{ assign.class_name }}</b><br>
+                        <span style="color: #6b7280; font-size: 14px;">{{ assign.subject }}</span>
+                    </div>
+                    <a href="/teacher/class/{{ assign.class_name }}">Статистика →</a>
+                </div>
+                {% else %}
+                <p style="color: #6b7280;">Нет назначенных классов.</p>
+                {% endfor %}
+            </div>
+
+            <div class="card">
+                <h2>Создать тест (AI)</h2>
+                <form method="POST" action="/teacher/generate">
+                    <input type="text" name="title" placeholder="Название теста" required>
+                    <textarea name="text_data" placeholder="Вставьте текст для генерации..." required></textarea>
+                    <button type="submit">Сгенерировать</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+            <h2>Мои тесты</h2>
+            {% for test in tests %}
+            <div class="test-item">
+                <b>{{ test.title }}</b> <span style="color: #6b7280; font-size: 12px;">({{ test.subject }})</span><br>
+                <span style="font-size: 13px;">ID: <b style="color: #ef4444;">{{ test.public_id }}</b></span>
+                <a href="/teacher/test/{{ test.id }}">Редактировать</a>
+            </div>
+            {% else %}
+            <p>Тестов пока нет.</p>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

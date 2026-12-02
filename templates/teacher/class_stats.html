@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Статистика класса {{ class_name }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #ecf0f1; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 8px; }
+        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 20px; }
+        .ai-box { background: #e8f4f8; border-left: 4px solid #2980b9; padding: 15px; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ecf0f1; }
+        th { background: #34495e; color: white; }
+        td a { color: #2980b9; font-weight: bold; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Класс {{ class_name }} ({{ subject }})</h2>
+            <a href="/teacher" style="color: #2980b9; text-decoration: none;">← Назад</a>
+        </div>
+
+        <div class="ai-box">
+            <b>Рекомендация от ИИ по классу:</b><br><br>
+            {{ ai_advice }}
+        </div>
+
+        <table>
+            <thead><tr><th>Ученик</th><th>Средний балл</th><th>Действие</th></tr></thead>
+            <tbody>
+                {% for stat in student_stats %}
+                <tr>
+                    <td>{{ stat.student.login }}</td>
+                    <td><b>{{ stat.avg_grade }}</b></td>
+                    <td><a href="/teacher/student/{{ stat.student.id }}">Подробнее →</a></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3">Нет данных.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>

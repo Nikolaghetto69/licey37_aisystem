@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Результат</title>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f3f4f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .box { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); width: 100%; max-width: 600px; text-align: center; }
+        h2 { color: #111827; margin-bottom: 10px; }
+        .grade-circle { width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 60px; font-weight: bold; margin: 20px auto; color: white; }
+        .bg-5 { background: #10b981; } .bg-4 { background: #3b82f6; } .bg-3 { background: #f59e0b; } .bg-2 { background: #ef4444; }
+        .analysis { background: #f9fafb; padding: 20px; border-radius: 12px; text-align: left; margin-top: 20px; border-left: 4px solid #10b981; color: #374151; line-height: 1.6; }
+        a { display: inline-block; margin-top: 25px; color: #3b82f6; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>Результат: {{ test.title }}</h2>
+        <p>Правильных ответов: <b>{{ score }} из {{ total }}</b></p>
+
+        <div class="grade-circle bg-{{ grade }}">{{ grade }}</div>
+
+        <div class="analysis">
+            <b>🤖 Разбор от AI-Репетитора:</b><br><br>
+            {{ ai_advice }}
+        </div>
+
+        <a href="/student">Вернуться в кабинет</a>
+    </div>
+</body>
+</html>

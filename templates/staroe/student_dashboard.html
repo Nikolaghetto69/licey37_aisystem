@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title><!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Кабинет ученика</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #ecf0f1; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 20px; }
+        .header a { color: #e74c3c; text-decoration: none; }
+        input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #bdc3c7; border-radius: 4px; box-sizing: border-box; }
+        button { background: #27ae60; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #ecf0f1; text-align: left; }
+        th { background: #34495e; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Ученик: {{ student.student_code }}</h2>
+            <a href="/logout">Выйти</a>
+        </div>
+
+        <h3>Сдать тест</h3>
+        <form method="POST" action="/student/submit">
+            <input type="number" name="test_id" placeholder="ID теста" required>
+            <input type="text" name="student_answers" placeholder="Ваши ответы (например: A C B D E)" required>
+            <button type="submit">Отправить на проверку</button>
+        </form>
+
+        <h3>Мои результаты</h3>
+        <table>
+            <thead><tr><th>Тест</th><th>Оценка</th><th>Ответы</th></tr></thead>
+            <tbody>
+                {% for res, title in results %}
+                <tr>
+                    <td>{{ title }}</td>
+                    <td><b>{{ res.grade }}</b></td>
+                    <td>{{ res.answers_given }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3">Вы еще не сдавали тесты.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html></title>
+</head>
+<body>
+
+</body>
+</html>

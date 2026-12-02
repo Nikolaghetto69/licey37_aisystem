@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>{{ test.title }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #ecf0f1; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #2c3e50; }
+        .subject { color: #7f8c8d; font-size: 14px; margin-bottom: 20px; }
+        pre { white-space: pre-wrap; font-family: monospace; font-size: 15px; background: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-radius: 8px; line-height: 1.6; }
+        input[type="text"] { width: 100%; padding: 15px; margin-top: 20px; border: 2px solid #2980b9; border-radius: 5px; font-size: 20px; text-align: center; letter-spacing: 5px; text-transform: uppercase; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: #27ae60; color: white; border: none; border-radius: 5px; font-size: 18px; cursor: pointer; margin-top: 15px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>{{ test.title }}</h2>
+        <div class="subject">Предмет: {{ test.subject }}</div>
+
+        <pre>{{ test.content }}</pre>
+
+        <form method="POST" action="/student/submit/{{ test.id }}">
+            <p style="font-weight: bold; color: #c0392b;">Введите ответы подряд (например: ABCDE)</p>
+            <input type="text" name="answers" placeholder="Введите буквы..." required>
+            <button type="submit">Завершить тест</button>
+        </form>
+    </div>
+</body>
+</html>

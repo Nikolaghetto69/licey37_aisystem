@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Профиль ученика</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background: #ecf0f1; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 8px; }
+        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 20px; }
+        .ai-box { background: #e8f4f8; border-left: 4px solid #2980b9; padding: 15px; margin-bottom: 20px; }
+        .chart-box { width: 100%; max-width: 600px; margin: 20px auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #ecf0f1; text-align: left; }
+        th { background: #34495e; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Ученик: {{ student.login }}</h2>
+            <a href="/admin" style="color: #2980b9; text-decoration: none;">← Назад в дашборд</a>
+        </div>
+
+        <p><b>Класс:</b> {{ student.class_name }} | <b>Подгруппа:</b> {{ student.subgroup }}</p>
+
+        <div class="ai-box">
+            <b>Оценка эффективности от AI:</b><br><br>
+            {{ ai_advice }}
+        </div>
+
+        <h3>Динамика успеваемости</h3>
+        <div class="chart-box">
+            <canvas id="myChart"></canvas>
+        </div>
+
+        <h3>История тестов</h3>
+        <table>
+            <tr><th>Предмет</th><th>Тема</th><th>Оценка</th></tr>
+            {% for res, title, subject in results %}
+            <tr>
+                <td>{{ subject }}</td>
+                <td>{{ title }}</td>
+                <td><b>{{ res.grade }}</b></td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <script>
+        // Данные для графика (последние 10 тестов)
+        const labels = [{% for res, title, subject in results[:10] %}"{{ title }}",{% endfor %}];
+        const dataGrades = [{% for res, title, subject in results[:10] %}{{ res.grade }},{% endfor %}];
+
+        const ctx = document.getElementById('myChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Оценка',
+                    data: dataGrades,
+                    borderColor: '#2980b9',
+                    backgroundColor: 'rgba(41, 128, 185, 0.2)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: { scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 } } } }
+        });
+    </script>
+</body>
+</html>

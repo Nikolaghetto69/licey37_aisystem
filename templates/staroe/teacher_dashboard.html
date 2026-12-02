@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Панель учителя</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #ecf0f1; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 20px; }
+        .header a { color: #e74c3c; text-decoration: none; }
+        textarea { width: 100%; height: 100px; padding: 10px; margin-bottom: 10px; border: 1px solid #bdc3c7; border-radius: 4px; box-sizing: border-box; }
+        button { background: #2980b9; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        .card { border: 1px solid #ecf0f1; padding: 15px; margin-bottom: 10px; border-radius: 4px; display: flex; justify-content: space-between; }
+        .card a { color: #2980b9; text-decoration: none; font-weight: bold; }
+        .tabs { margin-bottom: 20px; }
+        .tabs a { margin-right: 15px; text-decoration: none; color: #2c3e50; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Кабинет учителя: {{ teacher.name }}</h2>
+            <a href="/logout">Выйти</a>
+        </div>
+
+        <h3>Создать новый тест</h3>
+        <form method="POST" action="/teacher/generate">
+            <input type="text" name="title" placeholder="Название теста" required style="width: 100%; padding: 10px; margin-bottom: 10px; box-sizing: border-box;">
+            <textarea name="text_data" placeholder="Вставьте текст для генерации теста..." required></textarea>
+            <button type="submit">Сгенерировать тест</button>
+        </form>
+
+        <hr style="margin: 30px 0; border: 0; border-top: 1px solid #ecf0f1;">
+
+        <h3>Ваши тесты</h3>
+        {% for test in tests %}
+        <div class="card">
+            <div><b>{{ test.title }}</b> (ID: {{ test.id }})</div>
+            <a href="/teacher/test/{{ test.id }}">Просмотр / Редактирование</a>
+        </div>
+        {% else %}
+        <p>Тестов пока нет.</p>
+        {% endfor %}
+
+        <hr style="margin: 30px 0; border: 0; border-top: 1px solid #ecf0f1;">
+
+        <h3>Аналитика по классам</h3>
+        <div class="tabs">
+            {% for cls in classes %}
+            <a href="/teacher/analytics/{{ cls }}">Класс {{ cls }}</a>
+            {% else %}
+            <p>Нет данных (ученики еще не сдавали тесты).</p>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

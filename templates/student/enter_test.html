@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"><title>Ввод ID теста</title>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f3f4f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .box { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; }
+        h2 { color: #111827; margin-bottom: 10px; }
+        p { color: #6b7280; margin-bottom: 25px; font-size: 14px; }
+        input { width: 100%; padding: 15px; margin-bottom: 20px; border: 2px solid #d1d5db; border-radius: 8px; font-size: 18px; text-align: center; letter-spacing: 2px; box-sizing: border-box; }
+        input:focus { border-color: #10b981; outline: none; }
+        button { width: 100%; padding: 15px; background: #10b981; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .error { color: #ef4444; margin-bottom: 20px; background: #fee2e2; padding: 15px; border-radius: 8px; font-size: 14px; }
+        a { color: #6b7280; text-decoration: none; font-size: 14px; display: block; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>Введите ID теста</h2>
+        <p>Попросите учителя назвать 10-символьный код</p>
+
+        {% if error %}<div class="error">{{ error }}</div>{% endif %}
+
+        <form method="POST" action="/student/enter_test">
+            <input type="text" name="public_id" placeholder="НАПРИМЕР: A1B2C3D4E5" required maxlength="10" style="text-transform: uppercase;">
+            <button type="submit">Перейти к тесту</button>
+        </form>
+        <a href="/student">← Вернуться в кабинет</a>
+    </div>
+</body>
+</html>
