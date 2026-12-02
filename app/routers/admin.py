@@ -115,6 +115,15 @@ async def admin_student_profile(request: Request, student_id: int, admin_role: s
     })
 
 
+# Очистка чата
+@router.get("/admin/clear_chat")
+async def clear_chat():
+    response = RedirectResponse("/admin", status_code=303)
+    # Удаляем куки, устанавливая им пустое значение и срок жизни в прошлом
+    response.delete_cookie("chat_history", path="/")
+    response.set_cookie(key="chat_history", value="", max_age=0, path="/")
+    return response
+
 # === ЧАТ С ИИ (СОЗДАНИЕ УЧИТЕЛЕЙ И НАЗНАЧЕНИЯ) ===
 @router.post("/admin/chat", response_class=HTMLResponse)
 async def admin_chat(request: Request, admin_role: str = Cookie(None), chat_history: str = Cookie(None),
