@@ -77,8 +77,7 @@ async def generate_test_content(subject, topic):
 
 async def main():
     print("🛠️ Подготовка базы данных...")
-    if os.path.exists("licey37_v2.db"):
-        os.remove("licey37_v2.db")
+    
     init_db()
     db = SessionLocal()
 
