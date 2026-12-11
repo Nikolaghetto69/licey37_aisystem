@@ -2,8 +2,11 @@ fastapi
 uvicorn
 sqlalchemy
 requests
+httpx
+aiohttp
 python-docx
 python-dotenv
 jinja2
 python-multipart
 psycopg2-binary
+itsdangerous
