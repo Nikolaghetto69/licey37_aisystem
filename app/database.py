@@ -8,18 +8,19 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Получаем URL из настроек Render
-_raw_url = os.getenv("DATABASE_URL", "sqlite:///./licey37_v2.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./licey37_v2.db")
 
-# ХИТРОСТЬ: Если это PostgreSQL, принудительно добавляем +psycopg2
-# Это заставит SQLAlchemy использовать установленный psycopg2-binary, а не искать psycopg3
-if _raw_url.startswith("postgresql://"):
-    _raw_url = _raw_url.replace("postgresql://", "postgresql+psycopg2://", 1)
-
-# Настраиваем движок
-if _raw_url.startswith("postgresql"):
-    engine = create_engine(_raw_url)
+# Настраиваем движок в зависимости от типа базы
+if DATABASE_URL.startswith("postgresql://"):
+    # Если это PostgreSQL, SQLAlchemy 2.1 автоматически использует psycopg (v3),
+    # который мы установили через psycopg[binary]
+    engine = create_engine(DATABASE_URL)
+elif DATABASE_URL.startswith("postgresql+psycopg2://"):
+    # На случай, если где-то остался старый URL с psycopg2
+    engine = create_engine(DATABASE_URL)
 else:
-    engine = create_engine(_raw_url, connect_args={"check_same_thread": False})
+    # Для SQLite (локальная разработка)
+    engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
