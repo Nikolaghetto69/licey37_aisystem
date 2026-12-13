@@ -151,3 +151,25 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
     })
     response.set_cookie(key="chat_history", value=history_cookie, max_age=3600, httponly=True)
     return response
+
+# === УДАЛЕНИЕ УЧИТЕЛЯ ===
+@router.post("/admin/teacher/{teacher_id}/delete")
+async def delete_teacher(request: Request, teacher_id: int, db: Session = Depends(get_db)):
+    session = get_session_data(request)
+    if not session or session.get("role") != "admin": 
+        return RedirectResponse("/login")
+    
+    teacher = db.query(Teacher).filter(Teacher.id == teacher_id).first()
+    if teacher:
+        # Сначала удаляем связанные назначения
+        db.query(TeacherAssignment).filter(TeacherAssignment.teacher_id == teacher_id).delete()
+        # Удаляем тесты учителя (и связанные результаты)
+        tests = db.query(Test).filter(Test.teacher_id == teacher_id).all()
+        for test in tests:
+            db.query(Result).filter(Result.test_id == test.id).delete()
+            db.delete(test)
+        # Удаляем самого учителя
+        db.delete(teacher)
+        db.commit()
+    
+    return RedirectResponse("/admin", status_code=303)
