@@ -60,10 +60,11 @@ async def admin_dashboard(request: Request, db: Session = Depends(get_db)):
 @router.get("/admin/clear_chat")
 async def clear_chat():
     response = RedirectResponse("/admin", status_code=303)
-    # Удаляем куки на всех возможных путях
+    # Жестко удаляем куки
     response.delete_cookie("chat_history", path="/")
     response.delete_cookie("chat_history", path="/admin")
-    response.set_cookie(key="chat_history", value="", max_age=0, path="/", httponly=True)
+    # Устанавливаем пустую куку с истекшим сроком, чтобы браузер точно её сбросил
+    response.set_cookie(key="chat_history", value="[]", max_age=0, path="/")
     return response
 
 # === ЧАТ С ИИ ===
