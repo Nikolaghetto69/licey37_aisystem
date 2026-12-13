@@ -65,51 +65,77 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
     history = json.loads(chat_history) if chat_history else []
     history.append({"role": "user", "content": user_message})
 
-    context = "\n".join([f"{m['role']}: {m['content']}" for m in history[-5:]])
-    prompt = f"""Ты — умный администратор школы. Проанализируй историю диалога и ответь пользователю.
-История:
-{context}
-
-Если пользователь просит создать учителя или назначить классы, верни JSON с действием.
+    # ЖЕСТКИЙ ПРОМПТ: Требуем строго определенный формат JSON для создания учителей
+    prompt = f"""Ты — администратор школы. Твоя задача — создавать учителей.
+Если пользователь просит создать учителей, ты ДОЛЖЕН вернуть ТОЛЬКО JSON в таком формате (без лишнего текста):
+{{
+  "action": "create_teachers",
+  "teachers": [
+    {{"name": "Иванов И.И.", "subject": "Английский язык", "classes": ["7б", "7в"]}},
+    {{"name": "Петрова А.С.", "subject": "Математика", "classes": ["8а"]}}
+  ]
+}}
+Если пользователь просит назначить классы существующему учителю, верни:
+{{
+  "action": "assign_classes",
+  "name": "Смирнова А.И.",
+  "subject": "Английский язык",
+  "classes": ["7б", "7в"]
+}}
 Если это просто вопрос, ответь текстом."""
 
     ai_response = await ask_ai(prompt, user_message)
-
-    # (Здесь логика обработки JSON от ИИ для создания учителя - оставлена как была)
+    
+    # Обработка JSON
     if "{" in ai_response and "}" in ai_response:
         try:
-            clean_json = ai_response[ai_response.find('{'):ai_response.rfind('}') + 1]
+            clean_json = ai_response[ai_response.find('{'):ai_response.rfind('}')+1]
             data = json.loads(clean_json)
-            if "action" in data and data["action"] in ["create_teacher", "assign_classes"]:
-                classes_list = [c.strip() for c in data.get("classes", "").split(",")]
-                if data["action"] == "create_teacher":
-                    prefix = "T_ENG_" if data["subject"] == "Английский язык" else "T_MATH_"
+            
+            if data.get("action") == "create_teachers":
+                created_names = []
+                for t_data in data.get("teachers", []):
+                    prefix = "T_ENG_" if t_data["subject"] == "Английский язык" else "T_MATH_"
                     existing = db.query(Teacher).filter(Teacher.login.like(f"{prefix}%")).all()
                     login = f"{prefix}{len(existing) + 1}"
                     password = ''.join(random.choices(string.ascii_letters + string.digits, k=8))
-
-                    new_teacher = Teacher(login=login, password=password, name=data["name"], subject=data["subject"])
+                    
+                    new_teacher = Teacher(login=login, password=password, name=t_data["name"], subject=t_data["subject"])
                     db.add(new_teacher)
                     db.commit()
-                    for cls in classes_list:
-                        db.add(TeacherAssignment(teacher_id=new_teacher.id, class_name=cls, subject=data["subject"]))
+                    
+                    for cls in t_data.get("classes", []):
+                        db.add(TeacherAssignment(teacher_id=new_teacher.id, class_name=cls, subject=t_data["subject"]))
                     db.commit()
-                    ai_response = f"✅ Создан учитель {data['name']}. Логин: {login}, Пароль: {password}, Классы: {data.get('classes')}"
-        except:
-            pass
+                    created_names.append(f"{t_data['name']} (Логин: {login}, Пароль: {password})")
+                
+                ai_response = f"✅ Успешно созданы учителя:\n" + "\n".join(created_names)
+                
+            elif data.get("action") == "assign_classes":
+                teacher = db.query(Teacher).filter(Teacher.name.like(f"%{data['name']}%")).first()
+                if teacher:
+                    for cls in data.get("classes", []):
+                        db.add(TeacherAssignment(teacher_id=teacher.id, class_name=cls, subject=data["subject"]))
+                    db.commit()
+                    ai_response = f"✅ Учитель {teacher.name} назначен на классы: {', '.join(data['classes'])}"
+                else:
+                    ai_response = f"❌ Учитель {data['name']} не найден в базе."
+        except Exception as e:
+            ai_response = f"❌ Ошибка обработки ответа ИИ. Попробуйте переформулировать запрос."
 
     history.append({"role": "assistant", "content": ai_response})
     history_cookie = json.dumps(history[-20:])
-
-    # Перезапрашиваем данные
+    
+    # Перезапрашиваем данные для дашборда
     teachers = db.query(Teacher).all()
     students = db.query(Student).all()
     assignments = db.query(TeacherAssignment, Teacher.name).join(Teacher).all()
     tickets = db.query(Ticket).order_by(Ticket.id.desc()).all()
-    class_avg_data = db.query(Student.class_name, func.avg(Result.grade)).join(Result).group_by(
-        Student.class_name).all()
+    
+    class_avg_data = db.query(Student.class_name, func.avg(Result.grade)).join(Result).group_by(Student.class_name).all()
     class_labels = [row[0] for row in class_avg_data]
     class_scores = [round(row[1], 1) for row in class_avg_data]
+
     ticket_status_counts = db.query(Ticket.status, func.count(Ticket.id)).group_by(Ticket.status).all()
     ticket_labels = [row[0] for row in ticket_status_counts]
     ticket_counts = [row[1] for row in ticket_status_counts]
