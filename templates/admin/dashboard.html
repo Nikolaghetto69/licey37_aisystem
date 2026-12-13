@@ -16,20 +16,29 @@
         .card { background: var(--surface); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid var(--border); }
         .card h3 { font-size: 14px; color: var(--muted); margin-bottom: 15px; text-transform: uppercase; letter-spacing: 0.5px; }
         .chart-container { position: relative; height: 200px; width: 100%; }
-        .tabs { display: flex; gap: 10px; border-bottom: 1px solid var(--border); margin-bottom: 15px; }
+        
+        .tabs { display: flex; gap: 10px; border-bottom: 1px solid var(--border); margin-bottom: 15px; align-items: center; }
         .tab-btn { padding: 10px 20px; background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; font-weight: 500; color: var(--muted); transition: 0.3s; }
         .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+        
+        /* Стили для поиска */
+        .search-box { margin-left: auto; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; outline: none; width: 250px; }
+        .search-box:focus { border-color: var(--primary); }
+
         .tab-content { display: none; }
         .tab-content.active { display: block; }
+        
         table { width: 100%; border-collapse: collapse; font-size: 14px; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
-        th { color: var(--muted); font-weight: 500; background: #f9fafb; }
+        th { color: var(--muted); font-weight: 500; background: #f9fafb; position: sticky; top: 0; }
         tr:hover { background: #f9fafb; }
+        
         .badge { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
         .profile-link { color: var(--primary); text-decoration: none; font-weight: 600; }
         .profile-link:hover { text-decoration: underline; }
         .btn-delete { background: #ef4444; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
         .btn-delete:hover { background: #dc2626; }
+        
         .chat-sidebar { width: 380px; background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
         .chat-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
         .chat-header h2 { font-size: 16px; font-weight: 600; }
@@ -62,20 +71,23 @@
                 </div>
             </div>
 
-            <div class="card" style="flex: 1;">
+            <div class="card" style="flex: 1; overflow: auto;">
                 <div class="tabs">
                     <button class="tab-btn active" onclick="showTab('teachers', this)">Учителя</button>
                     <button class="tab-btn" onclick="showTab('students', this)">Ученики</button>
                     <button class="tab-btn" onclick="showTab('tickets', this)">Заявки</button>
+                    <!-- Поле поиска -->
+                    <input type="text" id="searchInput" class="search-box" placeholder="Поиск по ФИО, логину или классу..." onkeyup="filterTable()">
                 </div>
                 
                 <!-- Учителя -->
                 <div id="tab-teachers" class="tab-content active">
-                    <table>
-                        <tr><th>Логин</th><th>ФИО</th><th>Предмет</th><th>Действия</th></tr>
+                    <table id="table-teachers">
+                        <tr><th>Логин</th><th>Пароль</th><th>ФИО</th><th>Предмет</th><th>Действия</th></tr>
                         {% for t in teachers %}
                         <tr>
                             <td><b>{{ t.login }}</b></td>
+                            <td>{{ t.password }}</td>
                             <td>{{ t.name }}</td>
                             <td>{{ t.subject }}</td>
                             <td style="display: flex; gap: 10px; align-items: center;">
@@ -91,11 +103,12 @@
                 
                 <!-- Ученики -->
                 <div id="tab-students" class="tab-content">
-                    <table>
-                        <tr><th>Логин</th><th>Класс</th><th>Подгруппа</th><th>Действие</th></tr>
+                    <table id="table-students">
+                        <tr><th>Логин (ID)</th><th>Пароль</th><th>Класс</th><th>Подгруппа</th><th>Действие</th></tr>
                         {% for s in students %}
                         <tr>
                             <td><b>{{ s.login }}</b></td>
+                            <td>{{ s.password }}</td>
                             <td>{{ s.class_name }}</td>
                             <td>{{ s.subgroup }}</td>
                             <td><a href="/admin/student/{{ s.id }}" class="profile-link">Профиль</a></td>
@@ -106,7 +119,7 @@
                 
                 <!-- Заявки -->
                 <div id="tab-tickets" class="tab-content">
-                    <table>
+                    <table id="table-tickets">
                         <tr><th>ID</th><th>Проблема</th><th>Статус</th><th>Действия</th></tr>
                         {% for ticket in tickets %}
                         <tr>
@@ -157,6 +170,28 @@
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById('tab-' + name).classList.add('active');
             btn.classList.add('active');
+            // Очищаем поиск при переключении вкладки
+            document.getElementById('searchInput').value = '';
+            filterTable();
+        }
+
+        // Функция фильтрации таблиц
+        function filterTable() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const activeTab = document.querySelector('.tab-content.active table');
+            
+            if (!activeTab) return;
+
+            const rows = activeTab.querySelectorAll('tr');
+            // Начинаем с 1, чтобы пропустить заголовок
+            for (let i = 1; i < rows.length; i++) {
+                const rowText = rows[i].innerText.toLowerCase();
+                if (rowText.includes(query)) {
+                    rows[i].style.display = '';
+                } else {
+                    rows[i].style.display = 'none';
+                }
+            }
         }
 
         // График успеваемости
