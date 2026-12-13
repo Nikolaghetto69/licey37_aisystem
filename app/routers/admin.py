@@ -56,6 +56,17 @@ async def admin_dashboard(request: Request, db: Session = Depends(get_db)):
     })
 
 
+# === ОЧИСТКА ЧАТА ===
+@router.get("/admin/clear_chat")
+async def clear_chat():
+    response = RedirectResponse("/admin", status_code=303)
+    # Удаляем куки на всех возможных путях
+    response.delete_cookie("chat_history", path="/")
+    response.delete_cookie("chat_history", path="/admin")
+    response.set_cookie(key="chat_history", value="", max_age=0, path="/", httponly=True)
+    return response
+
+# === ЧАТ С ИИ ===
 @router.post("/admin/chat", response_class=HTMLResponse)
 async def admin_chat(request: Request, user_message: str = Form(...), db: Session = Depends(get_db)):
     session = get_session_data(request)
@@ -65,7 +76,7 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
     history = json.loads(chat_history) if chat_history else []
     history.append({"role": "user", "content": user_message})
 
-    # ЖЕСТКИЙ ПРОМПТ: Требуем строго определенный формат JSON для создания учителей
+    # ЖЕСТКИЙ ПРОМПТ: Требуем строго определенный формат JSON
     prompt = f"""Ты — администратор школы. Твоя задача — создавать учителей.
 Если пользователь просит создать учителей, ты ДОЛЖЕН вернуть ТОЛЬКО JSON в таком формате (без лишнего текста):
 {{
@@ -111,17 +122,8 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
                 
                 ai_response = f"✅ Успешно созданы учителя:\n" + "\n".join(created_names)
                 
-            elif data.get("action") == "assign_classes":
-                teacher = db.query(Teacher).filter(Teacher.name.like(f"%{data['name']}%")).first()
-                if teacher:
-                    for cls in data.get("classes", []):
-                        db.add(TeacherAssignment(teacher_id=teacher.id, class_name=cls, subject=data["subject"]))
-                    db.commit()
-                    ai_response = f"✅ Учитель {teacher.name} назначен на классы: {', '.join(data['classes'])}"
-                else:
-                    ai_response = f"❌ Учитель {data['name']} не найден в базе."
         except Exception as e:
-            ai_response = f"❌ Ошибка обработки ответа ИИ. Попробуйте переформулировать запрос."
+            ai_response = f"❌ Ошибка обработки. Попробуйте еще раз."
 
     history.append({"role": "assistant", "content": ai_response})
     history_cookie = json.dumps(history[-20:])
