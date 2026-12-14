@@ -10,7 +10,6 @@ from app.routers.auth import get_session_data
 import random
 import string
 import json
-import re
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
@@ -22,6 +21,7 @@ def get_db():
     finally:
         db.close()
 
+# === ГЛАВНАЯ СТРАНИЦА АДМИНА ===
 @router.get("/admin", response_class=HTMLResponse)
 async def admin_dashboard(request: Request, db: Session = Depends(get_db)):
     session = get_session_data(request)
@@ -51,6 +51,7 @@ async def admin_dashboard(request: Request, db: Session = Depends(get_db)):
         "ticket_labels": ticket_labels, "ticket_counts": ticket_counts
     })
 
+# === ОЧИСТКА ЧАТА ===
 @router.get("/admin/clear_chat")
 async def clear_chat():
     response = RedirectResponse("/admin", status_code=303)
@@ -59,6 +60,123 @@ async def clear_chat():
     response.set_cookie(key="chat_history", value="[]", max_age=0, path="/", httponly=True)
     return response
 
+# === ПРОСМОТР ПРОФИЛЯ УЧИТЕЛЯ (Именно этого не хватало!) ===
+@router.get("/admin/teacher/{teacher_id}", response_class=HTMLResponse)
+async def admin_teacher_profile(request: Request, teacher_id: int, db: Session = Depends(get_db)):
+    session = get_session_data(request)
+    if not session or session.get("role") != "admin": return RedirectResponse("/login")
+    
+    teacher = db.query(Teacher).filter(Teacher.id == teacher_id).first()
+    if not teacher: return HTMLResponse("Учитель не найден", status_code=404)
+    
+    tests = db.query(Test).filter(Test.teacher_id == teacher_id).all()
+    test_ids = [t.id for t in tests]
+    results_count = db.query(Result).filter(Result.test_id.in_(test_ids)).count()
+    
+    return templates.TemplateResponse(request=request, name="admin/teacher_profile.html", context={
+        "teacher": teacher, "tests": tests, "results_count": results_count
+    })
+
+# === ПРОСМОТР ПРОФИЛЯ УЧЕНИКА ===
+@router.get("/admin/student/{student_id}", response_class=HTMLResponse)
+async def admin_student_profile(request: Request, student_id: int, db: Session = Depends(get_db)):
+    session = get_session_data(request)
+    if not session or session.get("role") != "admin": return RedirectResponse("/login")
+    
+    student = db.query(Student).filter(Student.id == student_id).first()
+    if not student: return HTMLResponse("Ученик не найден", status_code=404)
+    
+    results = db.query(Result, Test.title, Test.subject).join(Test).filter(Result.student_id == student_id).all()
+    
+    if results:
+        grades_str = ", ".join([f"{r[1]} ({r[2]}): {r[0].grade}" for r in results])
+        ai_advice = await ask_ai("Ты — аналитик.", f"Ученик {student.login} имеет оценки: {grades_str}. Оцени его эффективность и дай совет (до 3 предложений).")
+    else:
+        ai_advice = "Нет данных для анализа."
+
+    return templates.TemplateResponse(request=request, name="admin/student_profile.html", context={
+        "student": student, "results": results, "ai_advice": ai_advice
+    })
+
+# === УДАЛЕНИЕ УЧИТЕЛЯ ===
+@router.post("/admin/teacher/{teacher_id}/delete")
+async def delete_teacher(request: Request, teacher_id: int, db: Session = Depends(get_db)):
+    session = get_session_data(request)
+    if not session or session.get("role") != "admin": return RedirectResponse("/login")
+    
+    teacher = db.query(Teacher).filter(Teacher.id == teacher_id).first()
+    if teacher:
+        db.query(TeacherAssignment).filter(TeacherAssignment.teacher_id == teacher_id).delete()
+        tests = db.query(Test).filter(Test.teacher_id == teacher_id).all()
+        for test in tests:
+            db.query(Result).filter(Result.test_id == test.id).delete()
+            db.delete(test)
+        db.delete(teacher)
+        db.commit()
+    
+    return RedirectResponse("/admin", status_code=303)
+
+# === ОТКРЫТИЕ И УДАЛЕНИЕ ЗАЯВОК ===
+@router.get("/admin/ticket/{ticket_id}", response_class=HTMLResponse)
+async def admin_view_ticket(request: Request, ticket_id: int, db: Session = Depends(get_db)):
+    session = get_session_data(request)
+    if not session or session.get("role") != "admin": return RedirectResponse("/login")
+    
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket: return HTMLResponse("Заявка не найдена", status_code=404)
+
+    if not ticket.ai_recommendation:
+        prompt = f"Проблема: {ticket.description}. Предложи краткий план решения (до 3 предложений) для администратора школы."
+        ai_advice = await ask_ai("Ты — опытный администратор.", prompt)
+        ticket.ai_recommendation = ai_advice
+        db.commit()
+
+    return templates.TemplateResponse(request=request, name="admin/ticket_view.html", context={"ticket": ticket})
+
+@router.post("/admin/ticket/{ticket_id}/status")
+async def update_ticket_status(request: Request, ticket_id: int, status: str = Form(...), db: Session = Depends(get_db)):
+    session = get_session_data(request)
+    if not session or session.get("role") != "admin": return RedirectResponse("/login")
+    
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if ticket:
+        ticket.status = status
+        db.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+@router.post("/admin/ticket/{ticket_id}/delete")
+async def delete_ticket(request: Request, ticket_id: int, db: Session = Depends(get_db)):
+    session = get_session_data(request)
+    if not session or session.get("role") != "admin": return RedirectResponse("/login")
+    
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if ticket:
+        db.delete(ticket)
+        db.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+# === УПРАВЛЕНИЕ НАЗНАЧЕНИЯМИ ===
+@router.post("/admin/assignment/delete")
+async def delete_assignment(request: Request, assignment_id: int = Form(...), db: Session = Depends(get_db)):
+    session = get_session_data(request)
+    if not session or session.get("role") != "admin": return RedirectResponse("/login")
+    assignment = db.query(TeacherAssignment).filter(TeacherAssignment.id == assignment_id).first()
+    if assignment:
+        db.delete(assignment)
+        db.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+@router.post("/admin/assignment/add")
+async def add_assignment(request: Request, teacher_id: int = Form(...), class_name: str = Form(...), subject: str = Form(...), db: Session = Depends(get_db)):
+    session = get_session_data(request)
+    if not session or session.get("role") != "admin": return RedirectResponse("/login")
+    existing = db.query(TeacherAssignment).filter(TeacherAssignment.class_name == class_name, TeacherAssignment.subject == subject).first()
+    if not existing:
+        db.add(TeacherAssignment(teacher_id=teacher_id, class_name=class_name, subject=subject))
+        db.commit()
+    return RedirectResponse("/admin", status_code=303)
+
+# === ИИ-ЧАТ (СОЗДАНИЕ УЧИТЕЛЕЙ, УЧЕНИКОВ, УДАЛЕНИЕ) ===
 @router.post("/admin/chat", response_class=HTMLResponse)
 async def admin_chat(request: Request, user_message: str = Form(...), db: Session = Depends(get_db)):
     session = get_session_data(request)
@@ -68,7 +186,6 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
     history = json.loads(chat_history) if chat_history else []
     history.append({"role": "user", "content": user_message})
 
-    # Обновленный промпт с поддержкой создания целого класса
     prompt = f"""Ты — администратор школы. Твоя задача — управлять учителями и учениками.
 Если пользователь просит создать учителей, верни JSON:
 {{"action": "create_teachers", "teachers": [{{"name": "Иванов И.И.", "subject": "Математика", "classes": ["8а"]}}]}}
@@ -82,7 +199,6 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
 
     ai_response = await ask_ai(prompt, user_message)
     
-    # Очистка ответа от Markdown-тегов
     clean_text = ai_response.replace("```json", "").replace("```", "").strip()
     
     if "{" in clean_text and "}" in clean_text:
@@ -132,7 +248,6 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
                 if batch_count <= 0:
                     ai_response = "❌ Некорректное количество учеников."
                 else:
-                    # Находим текущее максимальное количество, чтобы продолжить нумерацию
                     existing_count = db.query(Student).filter(Student.class_name == cls_name).count()
                     
                     translit = {'а': 'A', 'б': 'B', 'в': 'V', 'г': 'G', 'с': 'S'}
@@ -190,5 +305,3 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
     })
     response.set_cookie(key="chat_history", value=history_cookie, max_age=3600, httponly=True)
     return response
-
-# ... (Остальные маршруты удаления, назначения и т.д. остаются без изменений)
