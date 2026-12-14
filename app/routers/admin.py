@@ -68,12 +68,14 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
     history = json.loads(chat_history) if chat_history else []
     history.append({"role": "user", "content": user_message})
 
-    # Обновленный промпт
+    # Обновленный промпт с поддержкой создания целого класса
     prompt = f"""Ты — администратор школы. Твоя задача — управлять учителями и учениками.
 Если пользователь просит создать учителей, верни JSON:
 {{"action": "create_teachers", "teachers": [{{"name": "Иванов И.И.", "subject": "Математика", "classes": ["8а"]}}]}}
-Если пользователь просит создать ученика, верни JSON:
+Если пользователь просит создать одного ученика, верни JSON:
 {{"action": "create_student", "class": "8а"}}
+Если пользователь просит создать сразу несколько учеников (например, целый класс), верни JSON:
+{{"action": "create_students_batch", "class": "8а", "count": 30}}
 Если пользователь просит удалить учителя, верни JSON:
 {{"action": "delete_teacher", "name": "Иванов И.И."}}
 Если это просто вопрос, ответь текстом."""
@@ -110,23 +112,44 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
 
             elif data.get("action") == "create_student":
                 cls_name = data.get("class", "")
-                # Ищем, сколько учеников уже есть в этом классе
                 count = db.query(Student).filter(Student.class_name == cls_name).count()
                 new_number = count + 1
                 
-                # Генерируем логин (например, 378A1)
                 translit = {'а': 'A', 'б': 'B', 'в': 'V', 'г': 'G', 'с': 'S'}
                 number_part = cls_name[0]
                 letter_part = translit.get(cls_name[1], cls_name[1].upper())
                 login = f"37{number_part}{letter_part}{new_number}"
                 
-                # Пароль по умолчанию
-                password = "123"
-                
-                new_student = Student(login=login, password=password, class_name=cls_name, subgroup=1 if new_number % 2 != 0 else 2)
+                new_student = Student(login=login, password="123", class_name=cls_name, subgroup=1 if new_number % 2 != 0 else 2)
                 db.add(new_student)
                 db.commit()
-                ai_response = f"✅ Успешно создан ученик {login} в классе {cls_name}. Пароль: {password}"
+                ai_response = f"✅ Успешно создан ученик {login} в классе {cls_name}. Пароль: 123"
+
+            elif data.get("action") == "create_students_batch":
+                cls_name = data.get("class", "")
+                batch_count = int(data.get("count", 0))
+                
+                if batch_count <= 0:
+                    ai_response = "❌ Некорректное количество учеников."
+                else:
+                    # Находим текущее максимальное количество, чтобы продолжить нумерацию
+                    existing_count = db.query(Student).filter(Student.class_name == cls_name).count()
+                    
+                    translit = {'а': 'A', 'б': 'B', 'в': 'V', 'г': 'G', 'с': 'S'}
+                    number_part = cls_name[0]
+                    letter_part = translit.get(cls_name[1], cls_name[1].upper())
+                    
+                    created_logins = []
+                    for i in range(1, batch_count + 1):
+                        new_number = existing_count + i
+                        login = f"37{number_part}{letter_part}{new_number}"
+                        
+                        new_student = Student(login=login, password="123", class_name=cls_name, subgroup=1 if new_number % 2 != 0 else 2)
+                        db.add(new_student)
+                        created_logins.append(login)
+                    
+                    db.commit()
+                    ai_response = f"✅ Успешно создано {batch_count} учеников в классе {cls_name}.\nЛогины: {created_logins[0]} ... {created_logins[-1]}. Пароль: 123"
 
             elif data.get("action") == "delete_teacher":
                 teacher = db.query(Teacher).filter(Teacher.name.like(f"%{data['name']}%")).first()
@@ -143,7 +166,6 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
                     ai_response = f"❌ Учитель {data['name']} не найден."
                 
         except Exception as e:
-            # Если не удалось распарсить JSON, выводим исходный текст
             pass
 
     history.append({"role": "assistant", "content": ai_response})
@@ -169,4 +191,4 @@ async def admin_chat(request: Request, user_message: str = Form(...), db: Sessio
     response.set_cookie(key="chat_history", value=history_cookie, max_age=3600, httponly=True)
     return response
 
-# ... (Остальные маршруты: удаление заявок, назначения, профили - оставляем без изменений)
+# ... (Остальные маршруты удаления, назначения и т.д. остаются без изменений)
